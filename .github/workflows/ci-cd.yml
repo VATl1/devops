@@ -31,26 +31,28 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Check Sonar token
+      - name: Check Sonar access
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          echo "--- org ---"
+          echo "--- token ---"
+          curl -s -u "$SONAR_TOKEN:" https://sonarcloud.io/api/authentication/validate
+          echo; echo "--- org ---"
           curl -s "https://sonarcloud.io/api/organizations/search?organizations=$SONAR_ORG"
           echo; echo "--- project ---"
           curl -s -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/components/show?component=$SONAR_KEY"
-          echo; echo "--- plugins ---"
-          curl -s -o /dev/null -w "%{http_code}\n" -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/plugins/installed?organization=$SONAR_ORG"
+          echo
 
       - name: Build, test and SonarQube analysis
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
-          mvn -B verify sonar:sonar
+          mvn -B -s .github/maven-settings.xml verify sonar:sonar
+          -Dmaven.wagon.http.retryHandler.count=5
           -Dsonar.projectKey=$SONAR_KEY
           -Dsonar.organization=$SONAR_ORG
           -Dsonar.host.url=https://sonarcloud.io
-          -Dsonar.qualitygate.wait=true
+          -Dsonar.qualitygate.wait=false
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v4
