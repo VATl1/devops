@@ -14,6 +14,6 @@ spec:
     spec:
       containers:
         - name: demo-app
-          image: ghcr.io/owner/gitops-manifests:latest
+          image: ghcr.io/vatl1/devops:4268c959cab60de79b73db5024562235433efe70
           ports:
             - containerPort: 8080
