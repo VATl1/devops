@@ -35,11 +35,12 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          echo "org=[$SONAR_ORG] key=[$SONAR_KEY] token_length=${#SONAR_TOKEN}"
-          if [ -z "$SONAR_TOKEN" ]; then
-            echo "::error::Секрет SONAR_TOKEN пустой или не создан"; exit 1
-          fi
-          curl -s -u "$SONAR_TOKEN:" https://sonarcloud.io/api/authentication/validate
+          echo "--- org ---"
+          curl -s "https://sonarcloud.io/api/organizations/search?organizations=$SONAR_ORG"
+          echo; echo "--- project ---"
+          curl -s -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/components/show?component=$SONAR_KEY"
+          echo; echo "--- plugins ---"
+          curl -s -o /dev/null -w "%{http_code}\n" -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/plugins/installed?organization=$SONAR_ORG"
 
       - name: Build, test and SonarQube analysis
         env:
