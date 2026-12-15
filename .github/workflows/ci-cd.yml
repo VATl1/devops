@@ -9,8 +9,6 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
-  SONAR_ORG: vati1
-  SONAR_KEY: VATI1_devops
 
 jobs:
   build-and-push:
@@ -46,17 +44,32 @@ jobs:
           </settings>
           EOF
 
-      - name: Check Sonar access
+      - name: Detect Sonar org and project
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          echo "--- token ---"
-          curl -s -u "$SONAR_TOKEN:" https://sonarcloud.io/api/authentication/validate
-          echo; echo "--- org ---"
-          curl -s "https://sonarcloud.io/api/organizations/search?organizations=$SONAR_ORG"
-          echo; echo "--- project ---"
-          curl -s -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/components/show?component=$SONAR_KEY"
-          echo
+          ORG=""
+          for o in vatl1 vati1 VATl1 VATI1; do
+            if ! curl -s "https://sonarcloud.io/api/organizations/search?organizations=$o" | grep -q '"total":0'; then
+              ORG="$o"; break
+            fi
+          done
+          echo "Found org: [$ORG]"
+
+          KEY=""
+          for k in VATl1_devops VATI1_devops vatl1_devops vati1_devops; do
+            if ! curl -s -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/components/show?component=$k" | grep -q '"errors"'; then
+              KEY="$k"; break
+            fi
+          done
+          echo "Found project key: [$KEY]"
+
+          if [ -z "$ORG" ] || [ -z "$KEY" ]; then
+            echo "::error::Организация или проект не найдены. Скопируйте ключи из адресной строки SonarQube Cloud."
+            exit 1
+          fi
+          echo "SONAR_ORG=$ORG" >> "$GITHUB_ENV"
+          echo "SONAR_KEY=$KEY" >> "$GITHUB_ENV"
 
       - name: Build, test and SonarQube analysis
         env:
